@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Color Clash</title>
+<style>
+:root{--bg:#f4f2f7;--panel:#fff;--text:#16161b;--muted:#6b6b78;--line:#dcd9e3;--accent:#ff7ac8;--ink:#2a0a1d;--glow:#ff7ac833;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a070d;--panel:#130f18;--text:#f5f3f8;--muted:#8f8a99;--line:#2a2433;--glow:#ff7ac826;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a070d;--panel:#130f18;--text:#f5f3f8;--muted:#8f8a99;--line:#2a2433;--glow:#ff7ac826;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse 70% 45% at 50% 0,var(--glow),transparent),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+main{width:min(520px,calc(100% - 28px));margin:0 auto;padding:20px 0 34px}
+h1{font-size:clamp(32px,9vw,46px);letter-spacing:-1.5px;margin:0;font-weight:900;animation:rise .6s ease-out both}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{color:var(--muted);margin:4px 0 14px}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:10px}
+.hud span{display:block;font-size:10px;color:var(--muted);margin-bottom:3px}.hud b{font-size:19px}
+.bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:12px}
+#bar{height:100%;width:100%;background:var(--accent);transition:width .1s linear}#bar.low{background:#ff4d6d}
+#rule{text-align:center;font-weight:800;font-size:13px;letter-spacing:1px;padding:10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);margin-bottom:12px}
+#rule.flip{animation:flip .5s ease-out}
+#card{position:relative;height:200px;border-radius:16px;background:#0d0f15;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line)}
+#card.shake{animation:shake .35s}
+#word{font-size:clamp(48px,14vw,76px);font-weight:900;letter-spacing:2px}
+#word.pop{animation:pop .2s ease-out}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#c9c5d3;padding:20px;line-height:1.6;font-weight:700;background:#0d0f15}
+#msg.hide{display:none}
+#msg big{display:block;font-size:52px;font-weight:900;color:var(--accent);line-height:1.1}
+.sws{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.sw{height:74px;border:0;border-radius:16px;background:var(--c);color:#fff;font:inherit;font-weight:900;letter-spacing:1.5px;text-shadow:0 1px 4px #0008;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;position:relative;overflow:hidden;transition:transform .08s}
+.sw:active{transform:scale(.95)}
+.sw:disabled{opacity:.45;cursor:default}
+.sw.good{animation:good .3s}.sw.bad{animation:shake .3s}
+.fl{position:absolute;left:50%;top:60%;transform:translateX(-50%);font-weight:900;font-size:22px;pointer-events:none;animation:float .8s ease-out forwards}
+.btn{width:100%;margin-top:14px;border:0;border-radius:12px;background:var(--accent);color:var(--ink);padding:15px;font:inherit;font-weight:900;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.ghost{width:100%;margin-top:10px;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:12px;padding:11px;font:inherit;cursor:pointer}
+.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:12px 0 0;text-align:center}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:5}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:30px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:6}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{transform:scale(.6);opacity:.4}70%{transform:scale(1.1)}to{transform:scale(1);opacity:1}}
+@keyframes flip{0%{transform:rotateX(90deg)}100%{transform:none}}
+@keyframes good{50%{transform:scale(1.06);box-shadow:0 0 30px var(--c)}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes float{to{transform:translate(-50%,-46px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pjback{display:block;width:fit-content;margin:0 auto 28px;padding:10px 18px;border:1px solid var(--line,#444);border-radius:30px;color:var(--muted,#999);text-decoration:none;font:700 13px system-ui,sans-serif;letter-spacing:.5px}.pjback:hover{color:var(--accent,#e63d52);border-color:var(--accent,#e63d52)}</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="toast" role="status"></div>
+<main>
+  <h1>COLOR <em>CLASH.</em></h1>
+  <p class="sub">Your eyes and your brain will disagree. Pick fast.</p>
+  <div class="hud">
+    <div><span>SCORE</span><b id="score">0</b></div>
+    <div><span>BEST</span><b id="best">0</b></div>
+    <div><span>STREAK</span><b id="streak">0</b></div>
+    <div><span>MULTIPLIER</span><b id="mult">x1</b></div>
+  </div>
+  <div class="bar"><div id="bar"></div></div>
+  <div id="rule" role="status">TAP THE INK COLOR</div>
+  <div id="card">
+    <div id="word" aria-live="polite"></div>
+    <div id="msg"><div><big>READY?</big>Tap START. The rule changes every 8 seconds,<br>so watch the banner above.</div></div>
+  </div>
+  <div class="sws" id="sws">
+    <button class="sw" data-i="0" style="--c:#ef4467" disabled>RED</button>
+    <button class="sw" data-i="1" style="--c:#3b82f6" disabled>BLUE</button>
+    <button class="sw" data-i="2" style="--c:#1fc77a" disabled>GREEN</button>
+    <button class="sw" data-i="3" style="--c:#e0a516" disabled>YELLOW</button>
+  </div>
+  <button class="btn" id="start" type="button">START</button>
+  <button class="ghost" id="snd" type="button" aria-pressed="true">Sound on</button>
+  <p class="hint">Ink rule: tap the color the letters are painted in. Word rule: tap the color the word names. A wrong answer costs 2 seconds and resets your streak. Answer in under 0.7 s for a +5 bonus. Keys 1–4 also work. Your best score is saved on this device.</p>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NAMES = ['RED', 'BLUE', 'GREEN', 'YELLOW'], HEX = ['#ef4467', '#3b82f6', '#1fc77a', '#f5b82e'];
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ac = null, data = load(), running = false, score = 0, streak = 0, bestStreak = 0, ok = 0, bad = 0;
+  var timeLeft = 30, elapsed = 0, rule = 'ink', wordI = 0, inkI = 0, shownAt = 0, tickT = null, lastSec = 99;
+  var sws = Array.prototype.slice.call(document.querySelectorAll('.sw'));
+
+  function load() {
+    try { var d = JSON.parse(localStorage.getItem('pj-clash') || '{}'); return { best: Number.isFinite(d.best) ? d.best : 0, sound: d.sound !== false }; }
+    catch (e) { return { best: 0, sound: true }; }
+  }
+  function save() { try { localStorage.setItem('pj-clash', JSON.stringify(data)); } catch (e) {} }
+  function toast(t) { var el = $('toast'); el.textContent = t; el.className = 'on'; setTimeout(function () { el.className = ''; }, 1800); }
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function rand(n) { return Math.floor(Math.random() * n); }
+  function mult() { return Math.min(5, 1 + Math.floor(streak / 5)); }
+
+  function tone(f, dur, type, vol, f2) {
+    if (!data.sound) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(vol || 0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur);
+    } catch (e) {}
+  }
+  function chime(n) { n.forEach(function (x) { setTimeout(function () { tone(x[0], x[1], x[3]); }, x[2]); }); }
+
+  var fx = $('fx'), fc = fx.getContext('2d'), parts = [];
+  function confetti() {
+    if (reduce) return;
+    fx.width = innerWidth; fx.height = innerHeight;
+    for (var i = 0; i < 90; i++) parts.push({ x: innerWidth / 2, y: innerHeight * 0.45, vx: (Math.random() - .5) * 14, vy: -Math.random() * 12 - 3, s: 4 + Math.random() * 5, c: HEX[i % 4], life: 80 + Math.random() * 30 });
+    if (parts.length === 90) requestAnimationFrame(tick);
+  }
+  function tick() {
+    fc.clearRect(0, 0, fx.width, fx.height);
+    parts = parts.filter(function (p) { return --p.life > 0; });
+    parts.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .35; fc.fillStyle = p.c; fc.fillRect(p.x, p.y, p.s, p.s); });
+    if (parts.length) requestAnimationFrame(tick); else fc.clearRect(0, 0, fx.width, fx.height);
+  }
+
+  function ui() {
+    $('score').textContent = score; $('best').textContent = data.best; $('streak').textContent = streak; $('mult').textContent = 'x' + mult();
+    $('snd').textContent = data.sound ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', data.sound);
+    $('bar').style.width = Math.max(0, Math.min(100, timeLeft / 30 * 100)) + '%'; $('bar').className = timeLeft <= 5 ? 'low' : '';
+  }
+  function showRule(anim) {
+    var r = $('rule'); r.textContent = rule === 'ink' ? 'TAP THE INK COLOR' : 'TAP THE COLOR THE WORD NAMES';
+    if (anim && !reduce) { r.classList.remove('flip'); void r.offsetWidth; r.classList.add('flip'); }
+  }
+  function ask() {
+    wordI = rand(4); inkI = Math.random() < 0.75 ? (wordI + 1 + rand(3)) % 4 : wordI;
+    var w = $('word'); w.textContent = NAMES[wordI]; w.style.color = HEX[inkI];
+    w.className = ''; void w.offsetWidth; w.className = 'pop'; shownAt = performance.now();
+  }
+  function setSw(on) { sws.forEach(function (b) { b.disabled = !on; }); }
+
+  function begin() {
+    clearInterval(tickT);
+    score = 0; streak = 0; bestStreak = 0; ok = 0; bad = 0; timeLeft = 30; elapsed = 0; rule = 'ink'; lastSec = 99; running = true;
+    $('msg').className = 'hide'; $('start').disabled = true; $('start').textContent = 'GO GO GO';
+    setSw(true); showRule(false); ask(); ui();
+    chime([[440, 0.08, 0], [554, 0.08, 80], [880, 0.16, 160]]);
+    tickT = setInterval(step, 100);
+  }
+  function step() {
+    timeLeft -= 0.1; elapsed += 0.1;
+    var nr = Math.floor(elapsed / 8) % 2 === 0 ? 'ink' : 'word';
+    if (nr !== rule) { rule = nr; showRule(true); tone(300, 0.25, 'triangle', 0.14, 900); toast(rule === 'ink' ? 'Rule change: tap the INK' : 'Rule change: tap the WORD'); }
+    var sec = Math.ceil(timeLeft);
+    if (sec !== lastSec && sec <= 5 && sec > 0) tone(sec === 1 ? 1000 : 700, 0.08, 'square', 0.07);
+    lastSec = sec;
+    if (timeLeft <= 0) { timeLeft = 0; finish(); }
+    ui();
+  }
+  function float(text, color) {
+    var f = document.createElement('span'); f.className = 'fl'; f.textContent = text; f.style.color = color;
+    $('card').appendChild(f); setTimeout(function () { f.remove(); }, 820);
+  }
+  function tap(i) {
+    if (!running) return;
+    var right = rule === 'ink' ? i === inkI : i === wordI, b = sws[i];
+    b.classList.remove('good', 'bad'); void b.offsetWidth;
+    if (right) {
+      streak++; ok++; bestStreak = Math.max(bestStreak, streak);
+      var gain = 10 * mult() + (performance.now() - shownAt < 700 ? 5 : 0); score += gain;
+      tone(500 + Math.min(streak, 12) * 40, 0.12, 'sine'); buzz(12);
+      b.classList.add('good'); float('+' + gain, '#fff');
+      if (streak % 5 === 0) { toast(streak + ' in a row! x' + mult()); chime([[660, 0.08, 40], [880, 0.12, 110]]); }
+    } else {
+      streak = 0; bad++; timeLeft = Math.max(0, timeLeft - 2);
+      tone(160, 0.3, 'sawtooth', 0.2); buzz([60, 40, 120]);
+      b.classList.add('bad'); float('-2s', '#ff4d6d');
+      var c = $('card'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+    }
+    ask(); ui();
+  }
+  function finish() {
+    running = false; clearInterval(tickT); setSw(false);
+    var isBest = score > data.best; if (isBest) { data.best = score; save(); confetti(); }
+    var acc = ok + bad ? Math.round(ok / (ok + bad) * 100) : 0;
+    chime(isBest ? [[784, 0.14, 0], [988, 0.14, 110], [1175, 0.14, 220], [1568, 0.35, 330]] : [[523, 0.12, 0], [440, 0.12, 120], [349, 0.3, 240]]);
+    $('word').textContent = '';
+    $('msg').className = ''; $('msg').innerHTML = '<div><big>' + score + '</big>' + (isBest ? 'New best score!<br>' : '') + ok + ' right | ' + acc + '% accuracy | best streak ' + bestStreak + '</div>';
+    $('start').disabled = false; $('start').textContent = 'PLAY AGAIN'; ui();
+  }
+
+  sws.forEach(function (b, i) { b.addEventListener('pointerdown', function (e) { e.preventDefault(); tap(i); }); });
+  $('start').addEventListener('click', begin);
+  $('snd').addEventListener('click', function () { data.sound = !data.sound; save(); ui(); tone(660, 0.1); });
+  window.addEventListener('keydown', function (e) {
+    if (e.repeat) return;
+    if (e.key >= '1' && e.key <= '4') tap(Number(e.key) - 1);
+    else if (e.code === 'Space' && !running && document.activeElement !== $('start')) { e.preventDefault(); begin(); }
+  });
+  ui();
+})();
+</script>
+<a class="pjback" href="index.html">← Back to the arcade</a></body>
+</html>

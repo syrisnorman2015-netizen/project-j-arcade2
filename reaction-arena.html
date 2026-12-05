@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project J — Reaction Arena</title>
+<style>
+:root{--bg:#f4f4f7;--panel:#fff;--text:#16161b;--muted:#6b6b78;--line:#d9d9e1;--accent:#e63d52;--idle:#f6dfe2;--wait:#f0c3c9;--go:#16b86e;--early:#e9a5ae;--done:#bfe8d3;--bar:#c9c9d3;--glow:#e63d5222;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#09090d;--panel:#111116;--text:#f5f5f7;--muted:#8d8d99;--line:#292932;--idle:#42131c;--wait:#48151d;--early:#6e2630;--done:#173c2d;--bar:#3a3a46;--glow:#e63d5238;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#09090d;--panel:#111116;--text:#f5f5f7;--muted:#8d8d99;--line:#292932;--idle:#42131c;--wait:#48151d;--early:#6e2630;--done:#173c2d;--bar:#3a3a46;--glow:#e63d5238;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse 60% 40% at 50% -5%,var(--glow),transparent),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+main{width:min(720px,calc(100% - 32px));margin:0 auto;padding:26px 0 40px}
+h1{font-size:clamp(34px,9vw,60px);letter-spacing:-2px;margin:0 0 6px;font-weight:900;animation:rise .7s ease-out both}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{color:var(--muted);margin:0 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.pill,.seg button,#snd{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:30px;padding:7px 12px;font:inherit;font-size:13px}
+.pill{font-weight:800}.pill small{color:var(--muted);font-weight:600;margin-left:6px}
+#snd,.seg button{cursor:pointer}
+.opts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:flex;gap:4px}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:800}
+.seg button:disabled{opacity:.5;cursor:not-allowed}
+#zone{width:100%;height:260px;border:1px solid var(--line);border-radius:14px;background:var(--idle);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit;transition:background .08s}
+#zone.waiting{background:var(--wait)}
+#zone.decoy{background:#e6b83a;color:#1a1405}
+#zone.ready{background:var(--go);color:#fff;border-color:#64ffc0;animation:pulse .9s ease-out infinite}
+#zone.early{background:var(--early);animation:shake .35s}
+#zone.result{background:var(--done)}
+#big{font-size:36px;font-weight:900;letter-spacing:1px}
+#zone.result #big{animation:pop .35s ease-out}
+#small{font-size:13px;color:var(--muted);text-align:center;padding:0 12px}
+#zone.ready #small{color:#e8fff3}
+#sess{font-size:12px;color:var(--muted);margin:10px 0 0;min-height:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px;padding:16px 0 20px}
+.stats span{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+.stats b{font-size:21px}
+.btn{width:100%;border:0;border-radius:10px;padding:15px;font:inherit;font-weight:800;cursor:pointer}
+.go{background:var(--accent);color:#fff}.go:disabled{opacity:.5;cursor:not-allowed}
+.ghost{margin-top:10px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:600;padding:12px}
+#sum{display:none;margin-top:16px;padding:18px;border:1px solid var(--line);border-radius:14px;text-align:center;animation:rise .4s ease-out}
+#sum.show{display:block}
+#grade{font-size:72px;font-weight:900;line-height:1;color:var(--accent)}
+#sumtxt{margin:8px 0 12px;color:var(--muted);font-size:14px;line-height:1.6}
+h2{font-size:15px;margin:24px 0 10px}
+#chart{display:flex;align-items:flex-end;gap:6px;height:90px;border-bottom:1px solid var(--line)}
+#chart i{flex:1;background:var(--bar);border-radius:4px 4px 0 0;min-height:3px;transform-origin:bottom;animation:grow .4s ease-out}
+#chart i.best{background:var(--go)}#chart i.bad{background:var(--early)}
+.legend,.hint{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:5}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:30px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:6}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#zone{position:relative;overflow:hidden}
+#zone.waiting{animation:breathe 2.4s ease-in-out infinite}
+.rip{position:absolute;width:380px;height:380px;border-radius:50%;background:#ffffff55;transform:translate(-50%,-50%) scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+body.go{--glow:#16b86e66}body.bad{--glow:#e63d5299}
+@keyframes breathe{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(.955);filter:brightness(1.15)}}
+@keyframes rip{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{transform:scale(.7)}60%{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #0cce7788}100%{box-shadow:0 0 0 34px #0cce7700}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}#zone{height:230px}}
+.pjback{display:block;width:fit-content;margin:0 auto 28px;padding:10px 18px;border:1px solid var(--line,#444);border-radius:30px;color:var(--muted,#999);text-decoration:none;font:700 13px system-ui,sans-serif;letter-spacing:.5px}.pjback:hover{color:var(--accent,#e63d52);border-color:var(--accent,#e63d52)}</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="toast" role="status"></div>
+<main>
+  <h1>BEAT THE <em>BLINK.</em></h1>
+  <p class="sub">Wait for green, then tap as fast as you can.</p>
+  <div class="panel">
+    <div class="head">
+      <div class="pill" id="rank">Rookie<small>play to rank up</small></div>
+      <button id="snd" type="button" aria-pressed="true">Sound on</button>
+    </div>
+    <div class="opts">
+      <div class="seg" id="modes" role="group" aria-label="Mode"><button data-v="free">Free play</button><button data-v="five">5 rounds</button></div>
+      <div class="seg" id="diffs" role="group" aria-label="Difficulty"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="insane">Insane</button></div>
+    </div>
+    <button id="zone" type="button" aria-label="Reaction target"><span id="big">READY?</span><span id="small">Press start to begin</span></button>
+    <p id="sess"></p>
+    <div class="stats">
+      <div><span>YOUR TIME</span><b id="last">—</b></div>
+      <div><span>BEST</span><b id="best">—</b></div>
+      <div><span>AVERAGE</span><b id="avg">—</b></div>
+      <div><span>STREAK UNDER 300 ms</span><b id="streak">0</b></div>
+      <div><span>FALSE STARTS</span><b id="fs">0</b></div>
+      <div><span>ROUNDS</span><b id="rounds">0</b></div>
+    </div>
+    <button class="btn go" id="start" type="button">START ROUND</button>
+    <div id="sum"><div id="grade">S</div><div id="sumtxt"></div><button class="btn go" id="shareSum" type="button">SHARE MY SCORE</button></div>
+    <button class="btn ghost" id="shareBest" type="button">Share my best time</button>
+    <h2>Last 10 rounds</h2>
+    <div id="chart" aria-label="Chart of your last 10 reaction times"></div>
+    <p class="legend" id="legend"></p>
+    <button class="btn ghost" id="reset" type="button">Reset my stats</button>
+    <p class="hint">Easy waits 2–5 s. Normal waits 1.5–4.5 s. Insane waits as little as 0.5 s and throws in a yellow fake-out: tapping it is a false start. In 5-round mode a false start counts as 500 ms. Ranks use your best time: Quick (under 320 ms), Sharp (260), Pro (220), Legend (180). Space or Enter also works. Stats are saved on this device.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var zone = $('zone'), big = $('big'), small = $('small'), startBtn = $('start');
+  var WAIT = { easy: [2000, 5000], normal: [1500, 4500], insane: [500, 3500] };
+  var RANKS = [[180, 'Legend'], [220, 'Pro'], [260, 'Sharp'], [320, 'Quick']];
+  var GRADES = [[230, 'S'], [270, 'A'], [320, 'B'], [400, 'C']];
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var phase = 'idle', timer = null, dTimer = null, greenAt = 0, ac = null, sess = [], data = load();
+
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem('pj-solo') || '{}');
+      return {
+        times: Array.isArray(d.times) ? d.times.filter(function (n) { return Number.isFinite(n) && n >= 100; }).slice(-200) : [],
+        fs: Number.isFinite(d.fs) ? d.fs : 0, sound: d.sound !== false,
+        mode: d.mode === 'five' ? 'five' : 'free', diff: WAIT[d.diff] ? d.diff : 'normal'
+      };
+    } catch (e) { return { times: [], fs: 0, sound: true, mode: 'free', diff: 'normal' }; }
+  }
+  function save() { try { localStorage.setItem('pj-solo', JSON.stringify(data)); } catch (e) {} }
+  function toast(t) { var el = $('toast'); el.textContent = t; el.className = 'on'; setTimeout(function () { el.className = ''; }, 2200); }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  function tone(freq, dur, type) {
+    if (!data.sound) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur);
+    } catch (e) {}
+  }
+
+  // Multi-note sounds: each note is [frequency, length, delay in ms, wave type]
+  function chime(n) { n.forEach(function (x) { setTimeout(function () { tone(x[0], x[1], x[3]); }, x[2]); }); }
+  var droneNodes = null;
+  function drone(on) {
+    try {
+      if (!on) {
+        if (droneNodes) { var d = droneNodes; droneNodes = null; d.g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.08); d.o.stop(ac.currentTime + 0.1); }
+        return;
+      }
+      if (!data.sound) return;
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = 'triangle'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(220, t + 4.5);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.6);
+      o.connect(g); g.connect(ac.destination); o.start(t); droneNodes = { o: o, g: g };
+    } catch (e) {}
+  }
+  function countUp(ms) {
+    if (reduce) return;
+    var t0 = performance.now();
+    (function f() {
+      if (phase !== 'result') return;
+      var p = Math.min(1, (performance.now() - t0) / 350);
+      big.textContent = Math.round(ms * (1 - Math.pow(1 - p, 3))) + ' ms';
+      if (p < 1) requestAnimationFrame(f);
+    })();
+  }
+
+  // Confetti for new personal bests and good grades
+  var fx = $('fx'), fc = fx.getContext('2d'), parts = [];
+  function burst() {
+    if (reduce) return;
+    fx.width = innerWidth; fx.height = innerHeight;
+    var r = zone.getBoundingClientRect(), cols = ['#e63d52', '#16b86e', '#e6b83a', '#5aa9ff', '#fff'];
+    for (var i = 0; i < 70; i++) parts.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, vx: (Math.random() - .5) * 12, vy: -Math.random() * 11 - 3, s: 4 + Math.random() * 5, c: cols[i % 5], life: 70 + Math.random() * 30 });
+    if (parts.length === 70) requestAnimationFrame(tick);
+  }
+  function tick() {
+    fc.clearRect(0, 0, fx.width, fx.height);
+    parts = parts.filter(function (p) { return --p.life > 0; });
+    parts.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .35; fc.fillStyle = p.c; fc.fillRect(p.x, p.y, p.s, p.s); });
+    if (parts.length) requestAnimationFrame(tick); else fc.clearRect(0, 0, fx.width, fx.height);
+  }
+
+  function five() { return data.mode === 'five'; }
+  function busy() { return phase === 'waiting' || phase === 'ready'; }
+  function label() {
+    if (phase === 'waiting') return 'WAIT FOR GREEN…';
+    if (phase === 'ready') return 'TAP THE GREEN AREA';
+    if (five()) return sess.length >= 5 ? 'PLAY AGAIN' : 'ROUND ' + (sess.length + 1) + ' OF 5';
+    return phase === 'idle' ? 'START ROUND' : 'NEXT ROUND';
+  }
+  function setPhase(p, title, hint) {
+    phase = p; zone.className = p; document.body.className = p === 'ready' ? 'go' : p === 'early' ? 'bad' : ''; big.textContent = title; small.textContent = hint;
+    startBtn.disabled = busy(); startBtn.textContent = label();
+    ['modes', 'diffs'].forEach(function (id) { Array.prototype.forEach.call($(id).children, function (b) { b.disabled = busy(); }); });
+  }
+
+  function start() {
+    clearTimeout(timer); clearTimeout(dTimer);
+    if (five() && sess.length >= 5) { sess = []; $('sum').className = ''; }
+    chime([[392, 0.06, 0], [523, 0.09, 70]]);
+    $('last').textContent = '—';
+    var w = WAIT[data.diff], delay = w[0] + Math.random() * (w[1] - w[0]);
+    setPhase('waiting', 'WAIT…', 'Don’t tap until it turns green');
+    drone(true);
+    if (data.diff === 'insane' && delay > 1500) {
+      dTimer = setTimeout(function () {
+        if (phase !== 'waiting') return;
+        zone.className = 'waiting decoy'; big.textContent = 'NOW?'; small.textContent = 'Don’t fall for it';
+        setTimeout(function () { if (phase === 'waiting') { zone.className = 'waiting'; big.textContent = 'WAIT…'; small.textContent = 'Don’t tap until it turns green'; } }, 350);
+      }, delay * 0.4);
+    }
+    timer = setTimeout(function () {
+      greenAt = performance.now();
+      setPhase('ready', 'TAP!', 'The screen is green. Tap now');
+      drone(false); chime([[880, 0.12, 0], [1320, 0.18, 90]]);
+      // re-stamp once the browser has actually painted green
+      requestAnimationFrame(function () { requestAnimationFrame(function () { if (phase === 'ready') greenAt = performance.now(); }); });
+    }, delay);
+  }
+
+  function hit() {
+    if (phase === 'waiting') {
+      clearTimeout(timer); clearTimeout(dTimer);
+      data.fs++; save();
+      if (five()) sess.push(500);
+      setPhase('early', 'TOO EARLY', five() ? 'False start. That round counts as 500 ms' : 'False start. Press next round to try again');
+      drone(false); chime([[160, 0.25, 0, 'sawtooth'], [110, 0.35, 120, 'sawtooth']]); buzz([60, 40, 120]);
+      afterRound(false);
+    } else if (phase === 'ready') {
+      var ms = Math.round(performance.now() - greenAt);
+      if (ms < 100) {
+        data.fs++; save();
+        if (five()) sess.push(500);
+        setPhase('early', 'TOO FAST', 'Under 100 ms is a guess, not a reaction. Not counted');
+        chime([[160, 0.25, 0, 'sawtooth'], [110, 0.35, 120, 'sawtooth']]); buzz([60, 40, 120]);
+        afterRound(false);
+        return;
+      }
+      var prev = data.times.length ? Math.min.apply(null, data.times) : Infinity;
+      data.times.push(ms); data.times = data.times.slice(-200); save();
+      if (five()) sess.push(ms);
+      $('last').textContent = ms + ' ms';
+      var isBest = ms < prev;
+      setPhase('result', ms + ' ms', isBest ? 'New personal best!' : ms < 200 ? 'Lightning fast!' : ms < 300 ? 'Nice reaction!' : 'Round complete');
+      if (isBest) chime([[784, 0.14, 0], [988, 0.14, 110], [1175, 0.14, 220], [1568, 0.3, 330]]);
+      else if (ms < 250) chime([[660, 0.12, 0], [880, 0.18, 100]]);
+      else tone(520, 0.15);
+      buzz(30); countUp(ms);
+      var oldRank = prev === Infinity ? 'Rookie' : rankFor(prev), newRank = rankFor(Math.min(prev, ms));
+      if (newRank !== oldRank) { toast('Rank up: ' + newRank + '!'); setTimeout(function () { chime([[523, 0.12, 0], [659, 0.12, 100], [784, 0.12, 200], [1047, 0.35, 300]]); }, 450); burst(); }
+      else {
+        var st = 0; for (var k = data.times.length - 1; k >= 0 && data.times[k] < 300; k--) st++;
+        if (st === 3 || st === 5 || st === 10 || st === 20) { toast(st + ' in a row under 300 ms!'); setTimeout(function () { chime([[523, 0.1, 0], [659, 0.1, 80], [784, 0.1, 160], [1047, 0.25, 240]]); }, 450); }
+      }
+      if (isBest && data.times.length > 1) burst();
+      afterRound(true);
+    }
+  }
+
+  function avgOf(a) { return Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length); }
+  function gradeFor(avg) { for (var i = 0; i < GRADES.length; i++) if (avg < GRADES[i][0]) return GRADES[i][1]; return 'D'; }
+  function rankFor(best) { for (var i = 0; i < RANKS.length; i++) if (best < RANKS[i][0]) return RANKS[i][1]; return 'Rookie'; }
+
+  function afterRound() {
+    render();
+    if (five() && sess.length >= 5) {
+      var avg = avgOf(sess), g = gradeFor(avg), best = Math.min.apply(null, sess);
+      $('grade').textContent = g;
+      $('sumtxt').innerHTML = 'Average ' + avg + ' ms &nbsp;|&nbsp; best round ' + best + ' ms<br>' + sess.map(function (s) { return s === 500 ? 'false start' : s + ' ms'; }).join(', ');
+      $('sum').className = 'show';
+      startBtn.textContent = label();
+      if (g === 'S' || g === 'A') burst();
+    }
+  }
+
+  function render() {
+    var t = data.times, best = t.length ? Math.min.apply(null, t) : null;
+    $('best').textContent = best === null ? '—' : best + ' ms';
+    $('avg').textContent = t.length ? avgOf(t) + ' ms' : '—';
+    $('rounds').textContent = t.length; $('fs').textContent = data.fs;
+    var s = 0; for (var i = t.length - 1; i >= 0 && t[i] < 300; i--) s++;
+    $('streak').textContent = s;
+    $('rank').innerHTML = (best === null ? 'Rookie' : rankFor(best)) + '<small>' + (best === null ? 'play to rank up' : 'best ' + best + ' ms') + '</small>';
+    $('snd').textContent = data.sound ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', data.sound);
+    Array.prototype.forEach.call($('modes').children, function (b) { b.className = b.dataset.v === data.mode ? 'on' : ''; });
+    Array.prototype.forEach.call($('diffs').children, function (b) { b.className = b.dataset.v === data.diff ? 'on' : ''; });
+    $('sess').textContent = five() ? 'This run: ' + (sess.length ? sess.map(function (x) { return x === 500 ? 'X' : x; }).join(' | ') : 'no rounds yet') : '';
+    $('shareBest').style.display = best === null ? 'none' : '';
+    var chart = $('chart'); chart.innerHTML = '';
+    var last = t.slice(-10);
+    last.forEach(function (ms) {
+      var bar = document.createElement('i');
+      bar.style.height = Math.max(4, Math.min(100, ms / 6)) + '%'; bar.title = ms + ' ms';
+      if (ms === best) bar.className = 'best'; else if (ms >= 400) bar.className = 'bad';
+      chart.appendChild(bar);
+    });
+    $('legend').textContent = last.length ? 'Green is your best time. Shorter bars are faster.' : 'Play a round to see your times here.';
+    if (!busy()) startBtn.textContent = label();
+  }
+
+  // Share card: draws a square image and opens the phone share sheet
+  function card(bigText, line, sub) {
+    var c = document.createElement('canvas'); c.width = c.height = 1080;
+    var x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 1080, 1080);
+    g.addColorStop(0, '#4a1119'); g.addColorStop(1, '#09090d');
+    x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
+    x.fillStyle = '#e63d52'; x.fillRect(90, 90, 80, 80);
+    x.fillStyle = '#fff'; x.font = '900 52px system-ui,sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText('J', 130, 132);
+    x.textAlign = 'left'; x.font = '800 34px system-ui,sans-serif'; x.fillText('PROJECT J  |  REACTION ARENA', 200, 132);
+    x.textAlign = 'center'; x.font = '900 230px system-ui,sans-serif'; x.fillText(bigText, 540, 480);
+    x.fillStyle = '#ed4054'; x.font = '900 90px system-ui,sans-serif'; x.fillText(line, 540, 680);
+    x.fillStyle = '#b9b9c4'; x.font = '600 40px system-ui,sans-serif'; x.fillText(sub, 540, 790);
+    x.fillStyle = '#fff'; x.font = '700 46px system-ui,sans-serif'; x.fillText('Can you beat it?', 540, 960);
+    return c;
+  }
+  function copyText(text) {
+    try { navigator.clipboard.writeText(text).then(function () { toast('Copied to your clipboard'); }, function () { toast('Sharing isn’t available here'); }); }
+    catch (e) { toast('Sharing isn’t available here'); }
+  }
+  function share(bigText, line, sub) {
+    var text = 'I got ' + bigText + ' (' + line + ') on Project J Reaction Arena. Can you beat it?';
+    card(bigText, line, sub).toBlob(function (b) {
+      var f = b && new File([b], 'project-j.png', { type: 'image/png' }), p;
+      try {
+        if (f && navigator.canShare && navigator.canShare({ files: [f] })) p = navigator.share({ files: [f], text: text });
+        else if (navigator.share) p = navigator.share({ text: text });
+      } catch (e) { p = null; }
+      if (!p) return copyText(text);
+      p.catch(function (e) { if (!e || e.name !== 'AbortError') copyText(text); });
+    });
+  }
+
+  zone.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    if (!reduce) {
+      var r = zone.getBoundingClientRect(), s = document.createElement('span');
+      s.className = 'rip'; s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px';
+      zone.appendChild(s); setTimeout(function () { s.remove(); }, 650);
+    }
+    hit();
+  });
+  startBtn.addEventListener('click', start);
+  $('snd').addEventListener('click', function () { data.sound = !data.sound; save(); render(); tone(660, 0.1); });
+  $('modes').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v && !busy()) { data.mode = v; sess = []; $('sum').className = ''; save(); setPhase('idle', 'READY?', 'Press start to begin'); render(); } });
+  $('diffs').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v && !busy()) { data.diff = v; sess = []; $('sum').className = ''; save(); setPhase('idle', 'READY?', 'Press start to begin'); render(); } });
+  $('shareBest').addEventListener('click', function () { var b = Math.min.apply(null, data.times); share(b + ' ms', rankFor(b), 'My best time'); });
+  $('shareSum').addEventListener('click', function () { var a = avgOf(sess); share(a + ' ms', 'Grade ' + gradeFor(a), '5-round average on ' + data.diff); });
+  $('reset').addEventListener('click', function () { data.times = []; data.fs = 0; sess = []; $('sum').className = ''; save(); $('last').textContent = '—'; setPhase('idle', 'READY?', 'Press start to begin'); render(); });
+  window.addEventListener('keydown', function (e) {
+    if (e.repeat || (e.code !== 'Space' && e.code !== 'Enter') || !busy()) return;
+    e.preventDefault(); hit();
+  });
+  setPhase('idle', 'READY?', 'Press start to begin'); render();
+})();
+</script>
+<a class="pjback" href="index.html">← Back to the arcade</a></body>
+</html>
